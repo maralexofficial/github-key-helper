@@ -1,0 +1,230 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+umask 077
+
+VERSION="1.0.0"
+
+# Resolve lib/ next to the real script (checkout bin/ or the
+# installed tree, reached through the /usr/local/bin symlink).
+SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
+LIB_DIR="$(cd -- "$(dirname -- "$SCRIPT_PATH")/../lib" 2>/dev/null && pwd -P)" || LIB_DIR=""
+if [[ -z "$LIB_DIR" || ! -f "$LIB_DIR/output.sh" || ! -f "$LIB_DIR/common.sh" ]]; then
+    printf '[FAIL] github-key-helper libraries not found next to %s. Reinstall with bootstrap.sh.\n' "$SCRIPT_PATH" >&2
+    exit 1
+fi
+# shellcheck disable=SC1091 # resolved at runtime next to the real script
+source "$LIB_DIR/output.sh"
+# shellcheck disable=SC1091 # resolved at runtime next to the real script
+source "$LIB_DIR/common.sh"
+
+usage() {
+    cat <<'EOF'
+Usage: github-key [--no-passphrase] OWNER/REPOSITORY
+       github-key [--no-passphrase] REPOSITORY
+       github-key --version
+
+Example: github-key maralexofficial/nexora-core-dev
+
+Creates a dedicated ed25519 SSH key for one GitHub repository and adds a
+matching Host alias to ~/.ssh/config. Add the public key as a deploy key in
+the repository settings (not as an account key), unless you deliberately
+want account-wide access.
+EOF
+}
+
+NO_PASSPHRASE=0
+INPUT=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        -V|--version)
+            echo "github-key $VERSION"
+            exit 0
+            ;;
+        --no-passphrase)
+            NO_PASSPHRASE=1
+            shift
+            ;;
+        --)
+            shift
+            break
+            ;;
+        -*)
+            printf '[FAIL] Unknown option: %s\n' "$1" >&2
+            usage >&2
+            exit 2
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
+[[ $# -eq 1 ]] || { usage >&2; exit 2; }
+INPUT="${1%/}"
+INPUT="${INPUT%.git}"
+
+[[ -n "${HOME:-}" ]] || fail "HOME is not set."
+
+for cmd in ssh-keygen ssh awk grep; do
+    command -v "$cmd" >/dev/null 2>&1 || fail "Required command not found: $cmd"
+done
+
+# Accept OWNER/REPO or REPO, but reject extra path segments instead of
+# silently ignoring them (a/b/c must not become owner=a, repo=c).
+case "$INPUT" in
+    */*/*)
+        fail "Invalid repository: $INPUT (expected OWNER/REPOSITORY)"
+        ;;
+    */*)
+        OWNER="${INPUT%%/*}"
+        REPO="${INPUT##*/}"
+        ;;
+    *)
+        OWNER=""
+        REPO="$INPUT"
+        ;;
+esac
+
+if [[ -n "$OWNER" ]] && ! valid_owner "$OWNER"; then
+    fail "Invalid owner name: $OWNER"
+fi
+valid_repo "$REPO" || fail "Invalid repository name: $REPO"
+
+SSH_DIR="$HOME/.ssh"
+CONFIG="$SSH_DIR/config"
+
+# Include the owner in key name and alias so that e.g. alice/tool and
+# bob/tool do not collide. Repo-only input keeps the old naming.
+if [[ -n "$OWNER" ]]; then
+    KEY="$SSH_DIR/github_${OWNER}_${REPO}"
+    ALIAS="github-${OWNER}-${REPO}"
+    FULL_REPO="$OWNER/$REPO"
+else
+    KEY="$SSH_DIR/github_$REPO"
+    ALIAS="github-$REPO"
+    FULL_REPO="$REPO"
+fi
+
+# -L also catches dangling symlinks, which -e alone would miss.
+if [[ -e "$KEY" || -L "$KEY" || -e "$KEY.pub" || -L "$KEY.pub" ]]; then
+    fail "Key already exists: $KEY"
+fi
+if alias_exists "$ALIAS"; then
+    fail "SSH alias already exists: $ALIAS"
+fi
+
+mkdir -p "$SSH_DIR"
+chmod 700 "$SSH_DIR"
+touch "$CONFIG"
+chmod 600 "$CONFIG"
+
+# Roll back a half-created key and a half-written config entry if
+# anything fails, so a retry is not blocked by leftovers.
+KEY_CREATED=0
+CONFIG_WRITTEN=0
+CONFIG_BACKUP="$CONFIG.github-key.bak"
+cleanup() {
+    local status=$?
+    if [[ $status -ne 0 && $CONFIG_WRITTEN -eq 0 ]]; then
+        if [[ -f "$CONFIG_BACKUP" ]]; then
+            # Write through the original file so a symlinked config
+            # stays a symlink.
+            cat "$CONFIG_BACKUP" > "$CONFIG" || true
+            rm -f -- "$CONFIG_BACKUP"
+        fi
+        if [[ $KEY_CREATED -eq 1 ]]; then
+            rm -f -- "$KEY" "$KEY.pub"
+            warn "Removed incomplete key: $KEY"
+        fi
+    fi
+    exit "$status"
+}
+trap cleanup EXIT
+
+info "Creating SSH key for $FULL_REPO..."
+if [[ $NO_PASSPHRASE -eq 1 ]]; then
+    ssh-keygen -t ed25519 -a 100 -N "" \
+        -C "github:$FULL_REPO@${HOSTNAME:-unknown}" -f "$KEY"
+else
+    info "Tip: for a server deploy key, an empty passphrase is usual;"
+    detail "with a passphrase, git pull/push needs a running ssh-agent."
+    ssh-keygen -t ed25519 -a 100 \
+        -C "github:$FULL_REPO@${HOSTNAME:-unknown}" -f "$KEY"
+fi
+KEY_CREATED=1
+
+cp -p "$CONFIG" "$CONFIG_BACKUP"
+cat >> "$CONFIG" <<EOF
+
+# GitHub repository: $FULL_REPO
+Host $ALIAS
+    HostName github.com
+    User git
+    IdentityFile "$KEY"
+    IdentitiesOnly yes
+EOF
+CONFIG_WRITTEN=1
+rm -f -- "$CONFIG_BACKUP"
+
+chmod 600 "$CONFIG" "$KEY"
+chmod 644 "$KEY.pub"
+
+ok "SSH key created for $FULL_REPO."
+detail "Private key: $KEY"
+detail "Public key:  $KEY.pub"
+detail "SSH alias:   $ALIAS"
+detail "Config:      $CONFIG"
+detail "Fingerprint: $(ssh-keygen -lf "$KEY.pub" | awk '{print $2}')"
+info "Public key (add this as a deploy key):"
+cat "$KEY.pub"
+info "Next steps:"
+if [[ -n "$OWNER" ]]; then
+    detail "1. Add the public key as a DEPLOY KEY (repository access only):"
+    detail "   https://github.com/$OWNER/$REPO/settings/keys"
+    detail "   Enable \"Allow write access\" only if this machine must push."
+    detail "2. Test the connection (after adding the key):"
+    detail "   ssh -T $ALIAS"
+    detail "   Note: GitHub answers \"successfully authenticated\" but exits"
+    detail "   with status 1, because it provides no shell access. That is OK."
+    detail "3. Clone, or point an existing checkout at the alias:"
+    detail "   git clone git@$ALIAS:$OWNER/$REPO.git"
+    detail "   git remote add origin git@$ALIAS:$OWNER/$REPO.git"
+    detail "   git remote set-url origin git@$ALIAS:$OWNER/$REPO.git"
+else
+    detail "1. Add the public key as a DEPLOY KEY in the repository settings:"
+    detail "   https://github.com/OWNER/$REPO/settings/keys"
+    detail "   Enable \"Allow write access\" only if this machine must push."
+    detail "2. Test the connection (after adding the key):"
+    detail "   ssh -T $ALIAS"
+    detail "3. Clone, or point an existing checkout at the alias"
+    detail "   (replace OWNER with the GitHub username or organization):"
+    detail "   git clone git@$ALIAS:OWNER/$REPO.git"
+    detail "   git remote add origin git@$ALIAS:OWNER/$REPO.git"
+    detail "   git remote set-url origin git@$ALIAS:OWNER/$REPO.git"
+fi
+
+# Non-fatal: the key and config entry already exist at this point.
+# In SSH config the first obtained value wins, so an earlier Host block
+# (or an Include) can shadow the block we just appended; check that the
+# effective IdentityFile really is the new key.
+EFFECTIVE="$(ssh -G "$ALIAS" 2>/dev/null || true)"
+if [[ -z "$EFFECTIVE" ]]; then
+    warn "Could not verify the effective SSH config for $ALIAS."
+    detail "Check ~/.ssh/config for errors."
+else
+    info "Effective SSH config for $ALIAS:"
+    while IFS= read -r line; do
+        detail "$line"
+    done < <(grep -E '^(hostname|user|identityfile|identitiesonly) ' <<<"$EFFECTIVE" || true)
+    if ! grep -Fxq "identityfile $KEY" <<<"$EFFECTIVE"; then
+        warn "The effective IdentityFile for $ALIAS is not $KEY."
+        detail "An earlier Host block or Include in ~/.ssh/config probably"
+        detail "takes precedence (first value wins). Move this block above it."
+    fi
+fi
+info "Never share your private key."

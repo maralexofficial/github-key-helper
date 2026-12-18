@@ -1,0 +1,5 @@
+dist/
+*.tar.gz
+SHA256SUMS
+RELEASE-NOTES.md
+__pycache__/

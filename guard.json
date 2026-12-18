@@ -1,0 +1,25 @@
+{
+    "allowlist": [
+        {
+            "expires": "2027-12-17",
+            "path": "bootstrap.sh",
+            "reason": "Single-file installer entry point (project rule, 2026-12-17): the online bootstrap must stay one self-contained script; shared channel logic lives here exactly once."
+        },
+        {
+            "expires": "2027-12-17",
+            "path": "install.sh",
+            "reason": "Single-file installer entry point (project rule, 2026-12-17); local-tree-only, channel selection lives in bootstrap.sh."
+        },
+        {
+            "expires": "2027-12-17",
+            "path": "update.sh",
+            "reason": "Single-file installer entry point (project rule, 2026-12-17); local-tree-only, channel selection lives in bootstrap.sh."
+        }
+    ],
+    "duplicate_fail_blocks": 0,
+    "duplicate_window": 8,
+    "fail_lines": 400,
+    "ignore": [],
+    "todo_limit": null,
+    "warn_lines": 250
+}
