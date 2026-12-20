@@ -1,11 +1,9 @@
 # shellcheck shell=bash
-# Shared helpers for bin/github-key:
-# name validation and SSH config inspection. Expects lib/output.sh
-# to be sourced first and SSH_DIR/CONFIG to be set by the caller.
+# Name validation and SSH config inspection for bin/github-key.
+# Contract: lib/output.sh sourced first, SSH_DIR/CONFIG set.
 
 valid_owner() {
-    # GitHub usernames/organizations: alphanumeric or single hyphens,
-    # never starting or ending with a hyphen, max. 39 characters.
+    # GitHub owner rules: single hyphens only, max. 39 chars.
     [[ "$1" =~ ^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$ ]] && (( ${#1} <= 39 ))
 }
 
@@ -13,11 +11,8 @@ valid_repo() {
     [[ "$1" =~ ^[A-Za-z0-9._-]+$ ]] && [[ "$1" != "." && "$1" != ".." ]] && (( ${#1} <= 100 ))
 }
 
-# Print the first IdentityFile value of the Host block containing $1.
-# Exit 1 if there is no such block, exit 2 if the block has none.
-# Exact alias match on real Host lines only: commented-out lines do
-# not match, and dots in repository names are not regex wildcards.
-# Note: aliases defined via Include directives are not seen here.
+# First IdentityFile of the Host block containing $1 (exit 1:
+# no block, 2: none set). Exact alias match only; Include unseen.
 config_identity() {
     [[ -f "$CONFIG" ]] || return 1
     awk -v alias="$1" '

@@ -35,3 +35,13 @@ the development state and a push never deploys anything.
 `release.yml` only runs the tests and calls
 `bash scripts/build-release.sh`; a manual release uses exactly the
 same build. Workflow files are uploaded by the maintainer.
+
+The tarball holds its files in the archive root (no top-level
+directory); `bootstrap.sh` extracts without `--strip-components`
+and expects `VERSION` in the root. The same source tree and
+`SOURCE_DATE_EPOCH` always produce the same bytes (`gzip -n`,
+normalized modes). Outputs in the output directory (default
+`dist/`): the tarball, `bootstrap.sh`, `install.sh` and
+`update.sh` as mode-0755 assets, `SHA256SUMS` covering all of
+them, and `RELEASE-NOTES.md` (extracted from `CHANGELOG.md`,
+not an asset).

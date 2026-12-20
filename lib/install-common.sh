@@ -1,14 +1,7 @@
 # shellcheck shell=bash
-# Shared installer logic for install.sh, update.sh and uninstall.sh. Canonical layout:
-#   program tree  /opt/github-key-helper (bin/, lib/, VERSION,
-#                 bootstrap/install/update/uninstall)
-#   symlinks      /usr/local/bin/github-key
-#   marker        /opt/github-key-helper/.github-key-helper-install
-# User keys and ~/.ssh/config are never touched by the installer.
-# Test overrides: GITHUB_KEY_HELPER_ROOT prefixes all paths,
-# _INSTALL_DIR/_BIN_DIR override single paths, _TEST_INSTALL=true
-# skips the root and standard-path checks, _SOURCE_DIR forces the
-# source tree, _ALLOW_REINSTALL=true permits a full reinstall.
+# Shared installer logic: canonical paths, marker, copy, verify.
+# User keys and ~/.ssh/config are never touched. Layout and
+# test overrides are documented in docs/INSTALL.md.
 
 ROOT="${GITHUB_KEY_HELPER_ROOT:-}"
 INSTALL_DIR="${GITHUB_KEY_HELPER_INSTALL_DIR:-${ROOT}/opt/github-key-helper}"
@@ -41,9 +34,8 @@ require_root_unless_test() {
     fi
 }
 
-# Local-tree only: the source is the explicit override (bootstrap,
-# tests) or the tree this script runs in. Piped alone without a tree
-# it refuses and points at bootstrap.sh; there is no download here.
+# Local-tree only, no download here: piped alone it refuses
+# and points at bootstrap.sh.
 resolve_source() {
     local mode="$1"
     SOURCE_ROOT=""

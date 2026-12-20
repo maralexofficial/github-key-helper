@@ -1,36 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# github-key-helper bootstrap: the one release-channel mechanism
-# for online install/update (wireguard-installer pattern).
-#
-#   bash bootstrap.sh install [--channel stable|dev] [--version vX.Y.Z]
-#   bash bootstrap.sh update  [--channel stable|dev] [--version vX.Y.Z]
-#                             [--allow-downgrade]
-#
-# Default channel is stable: the latest non-prerelease GitHub
-# Release, resolved through the GitHub API so the tarball and
-# SHA256SUMS always come from the same tag. The tarball checksum is
-# verified before extraction and the payload VERSION must match the
-# tag; a missing release, a missing asset or a checksum mismatch
-# aborts (fail closed) and never falls back to main. --version pins
-# one exact release (in update mode also the explicit rollback).
-# --channel dev is the explicit opt-in to the development state on
-# main: it is cloned over git from the local clone's origin remote
-# (SSH alias / deploy key included, private repositories work) or
-# from GITHUB_KEY_HELPER_REPOSITORY. Without a local clone and
-# without that override it fails closed; there is no
-# unauthenticated archive download.
-#
-# GITHUB_KEY_HELPER_REPOSITORY (owner/repo slug or a full clone URL)
-# always wins. Otherwise the slug is derived from the origin of the
-# local clone bootstrap runs in/near, falling back to the documented
-# default maralexofficial/github-key-helper. Selection flags and
-# environment are consumed here and never forwarded, so the
-# extracted install.sh/update.sh run their local tree and cannot
-# recurse into another download. Those scripts are local-tree only;
-# online entry is always this bootstrap, e.g.:
-#   curl -fsSL https://github.com/maralexofficial/github-key-helper/releases/latest/download/bootstrap.sh | sudo bash -s -- install
+# The one release-channel mechanism for online install/update.
+# Stable verifies SHA256SUMS and VERSION==tag, fails closed,
+# never falls back to main. Dev clones main over git only.
+# Full channel contract: docs/INSTALL.md.
 
 DEFAULT_SLUG="maralexofficial/github-key-helper"
 REPO_SLUG="$DEFAULT_SLUG"
@@ -79,8 +53,7 @@ forwarded (update: --allow-downgrade).
 EOF
 }
 
-# slug_from_url URL: print owner/repo for https, ssh:// and
-# scp-like (git@host:owner/repo, incl. SSH aliases) clone URLs.
+# slug_from_url URL: owner/repo from https/ssh/scp-like URLs.
 slug_from_url() {
     local url="${1%/}" path=""
     url="${url%.git}"
@@ -285,9 +258,8 @@ fi
 SCRIPT="$SOURCE_ROOT/$MODE.sh"
 [[ -f "$SCRIPT" ]] || fail "Downloaded payload does not contain $MODE.sh. Nothing was changed."
 
-# Run the extracted script as a local tree. Selection environment is
-# removed so it cannot trigger another download; a verified pinned
-# release is signalled explicitly for the update rollback allowance.
+# Selection env is removed so the local tree cannot re-download;
+# a pinned release is signalled for the rollback allowance.
 PINNED_RELEASE=""
 if [[ -n "$VERSION_PIN" && "$SOURCE_FROM_RELEASE" == "true" ]]; then
     PINNED_RELEASE="$VERSION_PIN"

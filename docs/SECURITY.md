@@ -28,3 +28,8 @@
 - **No secrets in the repository.** The release tarball is built
   from an explicit runtime allowlist, so tests, CI configuration
   and local files cannot leak into a release.
+- **Alias check limits.** The duplicate-alias check matches exact
+  aliases on real `Host` lines only (commented lines and dots in
+  repository names never false-match); aliases defined via SSH
+  `Include` directives are not seen by it, which is why the
+  effective `IdentityFile` is verified afterwards.

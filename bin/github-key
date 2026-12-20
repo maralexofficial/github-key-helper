@@ -4,8 +4,9 @@ umask 077
 
 VERSION="1.0.0"
 
-# Resolve lib/ next to the real script (checkout bin/ or the
-# installed tree, reached through the /usr/local/bin symlink).
+# Create one per-repository GitHub deploy key plus its SSH alias.
+# Never overwrites an existing key or alias. See docs/USAGE.md.
+# lib/ is resolved next to the real script, through the symlink.
 SCRIPT_PATH="$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")"
 LIB_DIR="$(cd -- "$(dirname -- "$SCRIPT_PATH")/../lib" 2>/dev/null && pwd -P)" || LIB_DIR=""
 if [[ -z "$LIB_DIR" || ! -f "$LIB_DIR/output.sh" || ! -f "$LIB_DIR/common.sh" ]]; then
@@ -74,8 +75,7 @@ for cmd in ssh-keygen ssh awk grep; do
     command -v "$cmd" >/dev/null 2>&1 || fail "Required command not found: $cmd"
 done
 
-# Accept OWNER/REPO or REPO, but reject extra path segments instead of
-# silently ignoring them (a/b/c must not become owner=a, repo=c).
+# Reject extra path segments: a/b/c must not silently become a/c.
 case "$INPUT" in
     */*/*)
         fail "Invalid repository: $INPUT (expected OWNER/REPOSITORY)"
@@ -98,8 +98,7 @@ valid_repo "$REPO" || fail "Invalid repository name: $REPO"
 SSH_DIR="$HOME/.ssh"
 CONFIG="$SSH_DIR/config"
 
-# Include the owner in key name and alias so that e.g. alice/tool and
-# bob/tool do not collide. Repo-only input keeps the old naming.
+# Owner in key name/alias prevents alice/tool vs bob/tool collisions.
 if [[ -n "$OWNER" ]]; then
     KEY="$SSH_DIR/github_${OWNER}_${REPO}"
     ALIAS="github-${OWNER}-${REPO}"
@@ -123,8 +122,7 @@ chmod 700 "$SSH_DIR"
 touch "$CONFIG"
 chmod 600 "$CONFIG"
 
-# Roll back a half-created key and a half-written config entry if
-# anything fails, so a retry is not blocked by leftovers.
+# Roll back half-created state so a retry is not blocked.
 KEY_CREATED=0
 CONFIG_WRITTEN=0
 CONFIG_BACKUP="$CONFIG.github-key.bak"
@@ -132,8 +130,7 @@ cleanup() {
     local status=$?
     if [[ $status -ne 0 && $CONFIG_WRITTEN -eq 0 ]]; then
         if [[ -f "$CONFIG_BACKUP" ]]; then
-            # Write through the original file so a symlinked config
-            # stays a symlink.
+            # Write through it so a symlinked config stays a symlink.
             cat "$CONFIG_BACKUP" > "$CONFIG" || true
             rm -f -- "$CONFIG_BACKUP"
         fi
@@ -208,10 +205,8 @@ else
     detail "   git remote set-url origin git@$ALIAS:OWNER/$REPO.git"
 fi
 
-# Non-fatal: the key and config entry already exist at this point.
-# In SSH config the first obtained value wins, so an earlier Host block
-# (or an Include) can shadow the block we just appended; check that the
-# effective IdentityFile really is the new key.
+# Non-fatal check: first SSH value wins, so an earlier block or
+# Include can shadow the new alias; verify the effective key.
 EFFECTIVE="$(ssh -G "$ALIAS" 2>/dev/null || true)"
 if [[ -z "$EFFECTIVE" ]]; then
     warn "Could not verify the effective SSH config for $ALIAS."

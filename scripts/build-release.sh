@@ -1,26 +1,9 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Build the reproducible stable-release artifacts from an explicit
-# runtime allowlist, never from "everything in the checkout": tests,
-# CI configuration and local files cannot leak into a release. The
-# same source tree and SOURCE_DATE_EPOCH always produce the same
-# bytes (sorted entries, owner/group 0:0, fixed mtime, gzip -n,
-# normalized modes). Files live in the tarball ROOT (no top-level
-# directory); bootstrap.sh extracts without --strip-components and
-# expects VERSION in the root.
-#
-# Usage:
-#   bash scripts/build-release.sh [--tag vX.Y.Z] [--output-dir DIR]
-#   bash scripts/build-release.sh --check-only [--tag vX.Y.Z]
-#
-# Outputs in the output directory (default: dist/):
-#   github-key-helper-X.Y.Z.tar.gz
-#   bootstrap.sh   (online entry point asset, mode 0755)
-#   install.sh     (installer asset, mode 0755)
-#   update.sh      (updater asset, mode 0755)
-#   SHA256SUMS     (covers the tarball and all script assets)
-#   RELEASE-NOTES.md (extracted from CHANGELOG.md, not an asset)
+# Build reproducible release artifacts from the explicit
+# runtime allowlist; tests/CI/local files cannot leak in.
+# Assets, tarball layout, reproducibility: docs/RELEASING.md.
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 OUTPUT_DIR="dist"

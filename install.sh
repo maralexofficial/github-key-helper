@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# github-key-helper installer. Local-tree only: run from a git clone
-# (bash install.sh) or let bootstrap.sh download and verify the
-# release payload and run this script from the extracted tree:
-#   curl -fsSL https://github.com/maralexofficial/github-key-helper/releases/latest/download/bootstrap.sh | sudo bash -s -- install
-# Piped on its own without a local tree it refuses (see
-# lib/install-common.sh). Re-running over an existing installation
-# is refused; use update.sh, or GITHUB_KEY_HELPER_ALLOW_REINSTALL=true
-# for an explicit full reinstall.
+# Installer, local-tree only; online entry is bootstrap.sh.
+# Refuses to run over an existing installation. docs/INSTALL.md.
 
 SCRIPT_DIR=""
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then

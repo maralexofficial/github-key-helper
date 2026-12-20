@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# github-key-helper uninstaller. Removes only the marked program
-# tree and its symlink. SSH keys and ~/.ssh/config are
-# expressly left untouched: they belong to the users, not to this
-# tool. Confirmation required unless --yes.
+# Uninstaller: removes only the marked tree and its symlink;
+# user keys and ~/.ssh/config stay untouched. docs/INSTALL.md.
 
 SCRIPT_DIR=""
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then

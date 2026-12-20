@@ -63,3 +63,11 @@ git remote set-url origin git@github-maralexofficial-nexora-core-dev:maralexoffi
 - If an earlier `Host` block shadows the new alias (first value
   wins in SSH config), the tool warns with the effective
   `IdentityFile` instead of silently producing a broken alias.
+
+## Output format
+
+Every script uses one format: `[INFO]` progress and facts and
+`[ OK ]` finished steps on stdout, `[WARN]` and `[FAIL]` on
+stderr. Indented detail lines carry values and numbered next
+steps. No banners, no emojis; the public key stays a plain,
+copyable line.

@@ -1,7 +1,6 @@
 # shellcheck shell=bash
-# Minimal shared test harness. Each suite sources this, runs its
-# checks and ends with harness_summary, which exits non-zero when
-# any check failed. Output uses the project format.
+# Shared harness: suites end with harness_summary (non-zero
+# exit on any failure), output in the project format.
 
 PASS_COUNT=0
 FAIL_COUNT=0
@@ -43,8 +42,7 @@ check_fails() {
     fi
 }
 
-# check_output NAME NEEDLE COMMAND...: pass when stdout+stderr of
-# the command contains NEEDLE and the command exits 0.
+# check_output NAME NEEDLE COMMAND...: exit 0 and NEEDLE in output.
 check_output() {
     local name="$1" needle="$2"
     shift 2

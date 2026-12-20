@@ -136,9 +136,8 @@ check "dev install with override" env GITHUB_KEY_HELPER_REPOSITORY="someoneelse/
 check "override clone URL used" grep -q "clone --quiet --depth 1 --branch main https://github.com/someoneelse/github-key-helper.git" "$STUB_LOG"
 unset STUB_ORIGIN
 
-# Selection is consumed: install.sh would refuse --channel, so a
-# successful bootstrap install proves it was not forwarded. An
-# unknown forwarded argument must still reach the installer.
+# Selection consumed (install.sh would refuse --channel);
+# unknown arguments must still reach the installer.
 check_fails "unknown arg forwarded to installer" run_bootstrap "$WORK/root-fwd" install --bogus
 check_fails "version+dev combination refused" run_bootstrap "$WORK/root-x" install --channel dev --version v1.0.0
 check_fails "unknown mode refused" bash "$ROOT_DIR/bootstrap.sh" frobnicate

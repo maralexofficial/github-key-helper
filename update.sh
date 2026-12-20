@@ -1,14 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# github-key-helper updater. Local-tree only (git clone or the tree
-# bootstrap.sh extracted after verifying the release payload):
-#   curl -fsSL https://github.com/maralexofficial/github-key-helper/releases/latest/download/bootstrap.sh | sudo bash -s -- update
-# Requires the ownership marker, backs up the previous tree with a
-# timestamp, refuses downgrades unless --allow-downgrade or a pinned
-# release (GITHUB_KEY_HELPER_PINNED_RELEASE from bootstrap.sh, the
-# explicit rollback), verifies afterwards and rolls back to the
-# backup on failure. User keys and ~/.ssh/config are never touched.
+# Updater, local-tree only; requires the ownership marker,
+# backs up first, rolls back on failure. docs/INSTALL.md.
 
 SCRIPT_DIR=""
 if [[ -n "${BASH_SOURCE[0]:-}" ]]; then

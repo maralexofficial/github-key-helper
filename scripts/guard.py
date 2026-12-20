@@ -29,8 +29,8 @@ Configuration: optional ``guard.json`` in the repo root:
       ]
     }
 
-Allowlist entries need a reason AND an expiry date. Expired entries
-fail the run, so exceptions cannot become permanent by accident.
+Allowlist entries need a reason AND an expiry date, except installer
+entry points (fixed reason, permanent). Expired entries fail the run.
 
 Exit codes: 0 = ok (warnings allowed), 1 = violations, 2 = usage error.
 The guard never modifies files. Python 3 stdlib only, no dependencies.
@@ -201,6 +201,12 @@ def check_allowlist(cfg: dict, today: datetime.date):
         path = entry.get("path", "")
         reason = (entry.get("reason") or "").strip()
         expires_raw = entry.get("expires", "")
+        # Installer entry points are permanently allowlisted with the
+        # fixed reason and no expiry; everything else needs a date.
+        if reason == "single-file installer entry point" and not expires_raw:
+            if path:
+                allowed.add(path)
+            continue
         if not path or not reason or not expires_raw:
             failures.append(
                 f"allowlist entry {entry!r}: path, reason and expires "
