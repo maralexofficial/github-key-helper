@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check
+        run: |
+          for f in bootstrap.sh install.sh update.sh uninstall.sh \
+                   bin/github-key lib/*.sh scripts/build-release.sh \
+                   tests/run.sh tests/lib/*.sh tests/*.sh; do
+            bash -n "$f"
+          done
+      - name: ShellCheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck bootstrap.sh install.sh update.sh uninstall.sh \
+            bin/github-key lib/*.sh scripts/build-release.sh \
+            tests/run.sh tests/lib/*.sh tests/*.sh
+      - name: Tests
+        run: bash tests/run.sh
