@@ -69,6 +69,7 @@ DEFAULTS = {
     "todo_limit": None,
     "ignore": [],
     "allowlist": [],
+    "warn_exceptions": [],
 }
 
 FUNC_RE = re.compile(
@@ -231,6 +232,18 @@ def check_allowlist(cfg: dict, today: datetime.date):
 def run(root: Path, cfg: dict, today: datetime.date | None = None) -> dict:
     today = today or datetime.date.today()
     allowed, failures = check_allowlist(cfg, today)
+    # Warn exceptions: documented one-responsibility reason for a file
+    # in the warn range; the fail limit stays fully in force.
+    warn_exceptions = {}
+    for entry in cfg.get("warn_exceptions", []):
+        path = entry.get("path", "")
+        reason = (entry.get("reason") or "").strip()
+        if not path or not reason:
+            failures.append(
+                f"warn_exceptions entry {entry!r}: path and reason "
+                "are required")
+            continue
+        warn_exceptions[path] = reason
     warnings: list[str] = []
     file_lines: dict[str, list[str]] = {}
     todo_total = 0
@@ -254,7 +267,7 @@ def run(root: Path, cfg: dict, today: datetime.date | None = None) -> dict:
                 f"{rel}: {count} lines (limit {cfg['fail_lines']})"
                 + (f" — god-file signals: {', '.join(signals)}"
                    if signals else ""))
-        elif count > cfg["warn_lines"]:
+        elif count > cfg["warn_lines"] and rel not in warn_exceptions:
             warnings.append(
                 f"{rel}: {count} lines (warn above {cfg['warn_lines']})"
                 + (f" — god-file signals: {', '.join(signals)}"
