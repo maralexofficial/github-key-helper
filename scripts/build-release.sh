@@ -44,8 +44,10 @@ if [[ -z "$TAG" ]]; then
 fi
 [[ "$TAG" == "v$BASE_VERSION" ]] \
     || fail "Tag $TAG does not match VERSION $VERSION (base $BASE_VERSION)."
-grep -q "^## \[$BASE_VERSION\]" "$ROOT_DIR/CHANGELOG.md" \
-    || fail "CHANGELOG.md has no section for [$BASE_VERSION]."
+# On main the upcoming release lives under [Unreleased]; a dated
+# [X.Y.Z] section also satisfies the agreement check.
+grep -qE "^## \[($BASE_VERSION|Unreleased)\]" "$ROOT_DIR/CHANGELOG.md" \
+    || fail "CHANGELOG.md has no [$BASE_VERSION] or [Unreleased] section."
 
 # Explicit runtime allowlist: exactly what the installed tree needs.
 ALLOWLIST=(
@@ -98,9 +100,12 @@ for asset in bootstrap.sh install.sh update.sh; do
     install -m 0755 "$ROOT_DIR/$asset" "$OUTPUT_DIR/$asset"
 done
 
-# Release notes: the CHANGELOG section for this version.
+# Release notes: the [X.Y.Z] section, or [Unreleased] renamed to it.
 awk -v version="$BASE_VERSION" '
     $0 ~ "^## \\[" version "\\]" { capture = 1; print; next }
+    $0 ~ "^## \\[Unreleased\\]" && !capture {
+        capture = 1; print "## [" version "]"; next
+    }
     capture && /^## \[/ { exit }
     capture { print }
 ' "$ROOT_DIR/CHANGELOG.md" > "$OUTPUT_DIR/RELEASE-NOTES.md"

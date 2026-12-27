@@ -13,10 +13,10 @@ WORK="$(mktemp -d)"
 trap 'rm -rf -- "$WORK"' EXIT
 mkdir -p "$WORK/stub-bin" "$WORK/dist" "$WORK/tree"
 bash "$ROOT_DIR/scripts/build-release.sh" --output-dir "$WORK/dist" >/dev/null 2>&1
-tar -xzf "$WORK/dist/github-key-helper-1.0.0.tar.gz" -C "$WORK/tree"
+tar -xzf "$WORK/dist/github-key-helper-1.0.1.tar.gz" -C "$WORK/tree"
 mkdir -p "$WORK/dev-tree"
-tar -xzf "$WORK/dist/github-key-helper-1.0.0.tar.gz" -C "$WORK/dev-tree"
-echo "1.0.0-dev" > "$WORK/dev-tree/VERSION"
+tar -xzf "$WORK/dist/github-key-helper-1.0.1.tar.gz" -C "$WORK/dev-tree"
+echo "1.0.1-dev" > "$WORK/dev-tree/VERSION"
 echo "abc1234" > "$WORK/dev-tree/COMMIT"
 
 cat > "$WORK/stub-bin/curl" <<'STUB'
@@ -38,17 +38,17 @@ case "$url" in
             exit 22
         fi
         cat > "$out" <<JSON
-{"tag_name": "v1.0.0", "assets": [
- {"browser_download_url": "https://example.invalid/releases/v1.0.0/github-key-helper-1.0.0.tar.gz"},
- {"browser_download_url": "https://example.invalid/releases/v1.0.0/SHA256SUMS"}]}
+{"tag_name": "v1.0.1", "assets": [
+ {"browser_download_url": "https://example.invalid/releases/v1.0.1/github-key-helper-1.0.1.tar.gz"},
+ {"browser_download_url": "https://example.invalid/releases/v1.0.1/SHA256SUMS"}]}
 JSON
         ;;
-    *github-key-helper-1.0.0.tar.gz)
-        cp "$STUB_DIST/github-key-helper-1.0.0.tar.gz" "$out"
+    *github-key-helper-1.0.1.tar.gz)
+        cp "$STUB_DIST/github-key-helper-1.0.1.tar.gz" "$out"
         ;;
     *SHA256SUMS)
         if [[ "${STUB_MODE:-ok}" == "badsum" ]]; then
-            echo "0000000000000000000000000000000000000000000000000000000000000000  github-key-helper-1.0.0.tar.gz" > "$out"
+            echo "0000000000000000000000000000000000000000000000000000000000000000  github-key-helper-1.0.1.tar.gz" > "$out"
         else
             cp "$STUB_DIST/SHA256SUMS" "$out"
         fi
@@ -100,13 +100,13 @@ run_bootstrap() {
 # Stable: verified install into a test root.
 : > "$STUB_LOG"
 check "stable install via bootstrap" run_bootstrap "$WORK/root-stable" install
-check_output "stable installed version" "github-key 1.0.0" \
+check_output "stable installed version" "github-key 1.0.1" \
     "$WORK/root-stable/usr/local/bin/github-key" --version
 check "stable used releases/latest API" grep -q "releases/latest" "$STUB_LOG"
 
 # Stable pinned.
-check "pinned update via bootstrap" run_bootstrap "$WORK/root-stable" update --version v1.0.0
-check "pinned used tags API" grep -q "releases/tags/v1.0.0" "$STUB_LOG"
+check "pinned update via bootstrap" run_bootstrap "$WORK/root-stable" update --version v1.0.1
+check "pinned used tags API" grep -q "releases/tags/v1.0.1" "$STUB_LOG"
 
 # Fail closed without a release: no install, no main fallback.
 export STUB_MODE=norelease
@@ -129,7 +129,7 @@ export STUB_ORIGIN="git@github-maralexofficial-github-key-helper:maralexofficial
 : > "$STUB_LOG"
 check "dev install clones from origin" run_bootstrap "$WORK/root-dev" install --channel dev
 check "clone used origin verbatim" grep -q "clone --quiet --depth 1 --branch main git@github-maralexofficial-github-key-helper:maralexofficial/github-key-helper.git" "$STUB_LOG"
-check_output "dev installed version" "github-key 1.0.0-dev+abc1234" \
+check_output "dev installed version" "github-key 1.0.1-dev+abc1234" \
     "$WORK/root-dev/usr/local/bin/github-key" --version
 
 # Dev with explicit repository override (slug) wins over origin.
@@ -143,7 +143,7 @@ unset STUB_ORIGIN
 # Selection consumed (install.sh would refuse --channel);
 # unknown arguments must still reach the installer.
 check_fails "unknown arg forwarded to installer" run_bootstrap "$WORK/root-fwd" install --bogus
-check_fails "version+dev combination refused" run_bootstrap "$WORK/root-x" install --channel dev --version v1.0.0
+check_fails "version+dev combination refused" run_bootstrap "$WORK/root-x" install --channel dev --version v1.0.1
 check_fails "unknown mode refused" bash "$ROOT_DIR/bootstrap.sh" frobnicate
 
 harness_summary "bootstrap"

@@ -14,7 +14,7 @@ export HOME="$TEST_HOME"
 KEY_TOOL="$ROOT_DIR/bin/github-key"
 
 # Checkout is a dev tree: never the bare release version.
-check_output "dev version" "github-key 1.0.0-dev" bash "$KEY_TOOL" --version
+check_output "dev version" "github-key 1.0.1-dev" bash "$KEY_TOOL" --version
 check_output "help mentions deploy key" "deploy key" bash "$KEY_TOOL" --help
 
 output="$(bash "$KEY_TOOL" --no-passphrase maralexofficial/nexora-core-dev 2>&1)"

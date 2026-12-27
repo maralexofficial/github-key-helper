@@ -8,10 +8,11 @@ Versioning.
 
 ### Changed
 
-- Dev version identity: `main` carries `1.0.0-dev` in `VERSION`;
-  dev installs report `1.0.0-dev+<commit>` in `--version`, the
-  install marker and installer output. Only the tagged release
-  artifact carries the bare `1.0.0`.
+- Dev version identity: `main` carries the next release version
+  with a `-dev` suffix in `VERSION`; dev installs report
+  `X.Y.Z-dev+<commit>` in `--version`, the install marker and
+  installer output. Only the tagged release artifact carries the
+  bare `X.Y.Z`.
 
 ## [1.0.0] - 2026-12-17
 
