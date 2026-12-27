@@ -14,6 +14,8 @@ if [[ -z "$SCRIPT_DIR" || ! -f "$SCRIPT_DIR/lib/install-common.sh" ]]; then
 fi
 # shellcheck source=lib/output.sh
 source "$SCRIPT_DIR/lib/output.sh"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
 # shellcheck source=lib/install-common.sh
 source "$SCRIPT_DIR/lib/install-common.sh"
 

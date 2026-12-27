@@ -14,6 +14,8 @@ if [[ -z "$SCRIPT_DIR" || ! -f "$SCRIPT_DIR/lib/install-common.sh" ]]; then
 fi
 # shellcheck source=lib/output.sh
 source "$SCRIPT_DIR/lib/output.sh"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
 # shellcheck source=lib/install-common.sh
 source "$SCRIPT_DIR/lib/install-common.sh"
 
@@ -47,18 +49,19 @@ resolve_source update
 [[ -f "$MARKER" ]] || fail "No github-key-helper installation found in $INSTALL_DIR (marker missing). Run install.sh first; nothing was changed."
 CURRENT_VERSION="$(installed_version)"
 NEW_VERSION="$(tree_version "$SOURCE_ROOT")"
-[[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+[[ "$NEW_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev)?$ ]] \
     || fail "Source tree has no valid VERSION ('$NEW_VERSION')."
+NEW_DISPLAY="$(tree_display_version "$SOURCE_ROOT")"
 
 if version_lt "$NEW_VERSION" "$CURRENT_VERSION"; then
     if [[ "$ALLOW_DOWNGRADE" != "true" && "${GITHUB_KEY_HELPER_PINNED_RELEASE:-}" != "v$NEW_VERSION" ]]; then
-        fail "Refusing downgrade from $CURRENT_VERSION to $NEW_VERSION. Use --allow-downgrade, or pin the release explicitly: bash bootstrap.sh update --version v$NEW_VERSION"
+        fail "Refusing downgrade from $CURRENT_VERSION to $NEW_DISPLAY. Use --allow-downgrade, or pin the release explicitly: bash bootstrap.sh update --version v${NEW_VERSION%-dev}"
     fi
-    warn "Downgrading github-key-helper $CURRENT_VERSION -> $NEW_VERSION (explicitly allowed)."
+    warn "Downgrading github-key-helper $CURRENT_VERSION -> $NEW_DISPLAY (explicitly allowed)."
 fi
 
 BACKUP_DIR="${INSTALL_DIR}.backup-$(date +%Y%m%d-%H%M%S)"
-info "Updating github-key-helper $CURRENT_VERSION -> $NEW_VERSION..."
+info "Updating github-key-helper $CURRENT_VERSION -> $NEW_DISPLAY..."
 cp -a "$INSTALL_DIR" "$BACKUP_DIR"
 info "Backup of the previous tree: $BACKUP_DIR"
 
@@ -77,8 +80,8 @@ trap rollback EXIT
 
 copy_tree "$SOURCE_ROOT" "$INSTALL_DIR"
 link_binaries
-verify_installation "$NEW_VERSION"
+verify_installation "$NEW_DISPLAY"
 trap - EXIT
-ok "Update complete: github-key-helper $NEW_VERSION."
+ok "Update complete: github-key-helper $NEW_DISPLAY."
 detail "Previous tree kept as backup: $BACKUP_DIR"
 detail "User keys and ~/.ssh/config were not touched."

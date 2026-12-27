@@ -14,6 +14,10 @@ trap 'rm -rf -- "$WORK"' EXIT
 mkdir -p "$WORK/stub-bin" "$WORK/dist" "$WORK/tree"
 bash "$ROOT_DIR/scripts/build-release.sh" --output-dir "$WORK/dist" >/dev/null 2>&1
 tar -xzf "$WORK/dist/github-key-helper-1.0.0.tar.gz" -C "$WORK/tree"
+mkdir -p "$WORK/dev-tree"
+tar -xzf "$WORK/dist/github-key-helper-1.0.0.tar.gz" -C "$WORK/dev-tree"
+echo "1.0.0-dev" > "$WORK/dev-tree/VERSION"
+echo "abc1234" > "$WORK/dev-tree/COMMIT"
 
 cat > "$WORK/stub-bin/curl" <<'STUB'
 #!/usr/bin/env bash
@@ -80,7 +84,7 @@ chmod +x "$WORK/stub-bin/curl" "$WORK/stub-bin/git"
 
 export PATH="$WORK/stub-bin:$PATH"
 export STUB_DIST="$WORK/dist"
-export STUB_TREE="$WORK/tree"
+export STUB_TREE="$WORK/dev-tree"
 export STUB_LOG="$WORK/stub.log"
 export HOME="$WORK/home"
 mkdir -p "$HOME"
@@ -125,7 +129,7 @@ export STUB_ORIGIN="git@github-maralexofficial-github-key-helper:maralexofficial
 : > "$STUB_LOG"
 check "dev install clones from origin" run_bootstrap "$WORK/root-dev" install --channel dev
 check "clone used origin verbatim" grep -q "clone --quiet --depth 1 --branch main git@github-maralexofficial-github-key-helper:maralexofficial/github-key-helper.git" "$STUB_LOG"
-check_output "dev installed version" "github-key 1.0.0" \
+check_output "dev installed version" "github-key 1.0.0-dev+abc1234" \
     "$WORK/root-dev/usr/local/bin/github-key" --version
 
 # Dev with explicit repository override (slug) wins over origin.

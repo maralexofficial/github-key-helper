@@ -206,6 +206,14 @@ clone_dev_payload() {
     info "Cloning main over git..."
     git clone --quiet --depth 1 --branch main "$DEV_REMOTE" "$TEMP_DIR/source" \
         || fail "Could not clone main from the configured remote. Nothing was changed."
+    local dev_version dev_commit
+    dev_version="$(tr -d '[:space:]' < "$TEMP_DIR/source/VERSION" 2>/dev/null || true)"
+    dev_commit="$(git -C "$TEMP_DIR/source" rev-parse --short HEAD 2>/dev/null || true)"
+    if [[ "$dev_version" == *-dev && -n "$dev_commit" ]]; then
+        info "Dev version: $dev_version+$dev_commit"
+    else
+        info "Dev version: $dev_version"
+    fi
     SOURCE_ROOT="$TEMP_DIR/source"
 }
 

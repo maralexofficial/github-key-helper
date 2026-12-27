@@ -18,7 +18,9 @@ Options:
 - `--version vX.Y.Z` pins exactly that stable release. In update
   mode, pinning an older release is the explicit rollback.
 - `--channel dev` is the explicit opt-in to the development state
-  on `main`. It is cloned over git from the local clone's origin
+  on `main`. Dev installs report `X.Y.Z-dev+<short-commit>` (the
+  commit is pinned in `/opt/github-key-helper/COMMIT` and in the
+  install marker); only stable releases report the bare `X.Y.Z`. It is cloned over git from the local clone's origin
   remote (SSH alias / deploy key included, so private repositories
   work) or from `GITHUB_KEY_HELPER_REPOSITORY`. Without a local
   clone and without that override it fails closed; there is no

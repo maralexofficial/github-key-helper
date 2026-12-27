@@ -33,7 +33,8 @@ Options:
   needs a running ssh-agent).
 - Repo-only input (`github-key REPOSITORY`) keeps the old naming
   without owner; `OWNER/REPOSITORY` is recommended.
-- `--version` prints the tool version.
+- `--version` prints the tool version: `X.Y.Z-dev+<short-commit>`
+  for dev installs, bare `X.Y.Z` for releases.
 
 ## Use the key
 

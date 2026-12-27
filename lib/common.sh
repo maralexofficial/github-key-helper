@@ -1,5 +1,6 @@
 # shellcheck shell=bash
-# Name validation and SSH config inspection for bin/github-key.
+# Shared helpers: version identity, name validation, SSH config.
+# Dev trees report X.Y.Z-dev+<commit>; releases report bare X.Y.Z.
 # Contract: lib/output.sh sourced first, SSH_DIR/CONFIG set.
 
 valid_owner() {
@@ -56,3 +57,33 @@ alias_exists() {
     [[ $status -ne 1 ]]
 }
 
+
+# Short commit of a dev tree: COMMIT file (installed tree) wins,
+# otherwise the git clone HEAD. Empty for release trees.
+tree_commit() {
+    local root="$1" commit=""
+    if [[ -f "$root/COMMIT" ]]; then
+        commit="$(tr -d '[:space:]' < "$root/COMMIT" 2>/dev/null || true)"
+    fi
+    if [[ ! "$commit" =~ ^[0-9a-f]{7,40}$ ]] && command -v git >/dev/null 2>&1; then
+        commit="$(git -c safe.directory='*' -C "$root" rev-parse --short HEAD 2>/dev/null || true)"
+    fi
+    if [[ "$commit" =~ ^[0-9a-f]{7,40}$ ]]; then
+        printf '%s' "$commit"
+    fi
+}
+
+# Display version of a tree: X.Y.Z-dev+<commit> for dev trees,
+# bare X.Y.Z for releases, plain VERSION when no commit is known.
+tree_display_version() {
+    local root="$1" version commit
+    version="$(tr -d '[:space:]' < "$root/VERSION" 2>/dev/null || true)"
+    if [[ "$version" == *-dev ]]; then
+        commit="$(tree_commit "$root")"
+        if [[ -n "$commit" ]]; then
+            printf '%s+%s' "$version" "$commit"
+            return 0
+        fi
+    fi
+    printf '%s' "$version"
+}

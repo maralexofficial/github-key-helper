@@ -2,8 +2,6 @@
 set -Eeuo pipefail
 umask 077
 
-VERSION="1.0.0"
-
 # Create one per-repository GitHub deploy key plus its SSH alias.
 # Never overwrites an existing key or alias. See docs/USAGE.md.
 # lib/ is resolved next to the real script, through the symlink.
@@ -17,6 +15,7 @@ fi
 source "$LIB_DIR/output.sh"
 # shellcheck disable=SC1091 # resolved at runtime next to the real script
 source "$LIB_DIR/common.sh"
+VERSION="$(tree_display_version "$(dirname -- "$LIB_DIR")")"
 
 usage() {
     cat <<'EOF'

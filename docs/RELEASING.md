@@ -3,10 +3,25 @@
 Production runs tagged, version-checked releases only; `main` is
 the development state and a push never deploys anything.
 
+## Version identity
+
+On `main`, `VERSION` always carries the next release version with
+a `-dev` suffix (e.g. `1.0.0-dev`). A dev build or install reports
+itself everywhere a version is shown (`github-key --version`, the
+install marker, installer/bootstrap output) as
+`X.Y.Z-dev+<short-commit>`, so two different commits never present
+the same bare version. The bare `X.Y.Z` exists only in the tagged
+release artifact: `scripts/build-release.sh --tag vX.Y.Z` requires
+the tag to match the `VERSION` base and the `CHANGELOG.md`
+section, then writes the bare `X.Y.Z` into the tarball `VERSION`
+(without `COMMIT`). Immediately after a release, `main` moves to
+the next `X.Y.Z-dev`.
+
 ## Release checklist
 
-1. Freeze the shipped content. Bump `VERSION` and add the matching
-   `CHANGELOG.md` section in the same change.
+1. Freeze the shipped content. `VERSION` on `main` already names
+   the release as `X.Y.Z-dev`; add the matching `CHANGELOG.md`
+   `[X.Y.Z]` section in the same change.
 2. Run the guard and the test suite:
 
    ```bash
@@ -31,6 +46,9 @@ the development state and a push never deploys anything.
    `install.sh`, `update.sh`, `SHA256SUMS`. Never move a tag.
 5. Verify the published bootstrap resolves the new release as
    latest stable and installs it with checksum verification.
+6. Move `main` to the next `X.Y.Z-dev` in `VERSION` right after
+   the release, so dev installs never report the released bare
+   version.
 
 `release.yml` only runs the tests and calls
 `bash scripts/build-release.sh`; a manual release uses exactly the

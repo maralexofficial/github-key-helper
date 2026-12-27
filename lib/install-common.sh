@@ -62,7 +62,7 @@ tree_version() {
 
 installed_version() {
     if [[ -f "$MARKER" && -f "$INSTALL_DIR/VERSION" ]]; then
-        tree_version "$INSTALL_DIR"
+        tree_display_version "$INSTALL_DIR"
     fi
 }
 
@@ -77,7 +77,20 @@ copy_tree() {
     chmod 0755 "$target/bootstrap.sh" "$target/install.sh" \
         "$target/update.sh" "$target/uninstall.sh" \
         "$target/bin/github-key"
-    printf '%s\n' "$MARKER_LINE" > "$target/.github-key-helper-install"
+    # Dev installs pin their commit; releases carry none, so a
+    # stale COMMIT from a previous dev tree must not survive.
+    local commit=""
+    if [[ "$(tree_version "$source")" == *-dev ]]; then
+        commit="$(tree_commit "$source")"
+    fi
+    if [[ -n "$commit" ]]; then
+        printf '%s\n' "$commit" > "$target/COMMIT"
+        chmod 0644 "$target/COMMIT"
+    else
+        rm -f "$target/COMMIT"
+    fi
+    printf '%s\nversion=%s\n' "$MARKER_LINE" "$(tree_display_version "$target")" \
+        > "$target/.github-key-helper-install"
     chmod 0644 "$target/.github-key-helper-install"
 }
 
@@ -94,9 +107,15 @@ verify_installation() {
     ok "Verified: github-key $expected."
 }
 
-# version_lt A B: true when A is older than B (plain X.Y.Z).
+# version_lt A B: true when A is older than B. Accepts display
+# versions; X.Y.Z-dev is older than the X.Y.Z release.
 version_lt() {
-    local a="$1" b="$2" i
+    local a="${1%%+*}" b="${2%%+*}" i
+    local a_dev=false b_dev=false
+    [[ "$a" == *-dev ]] && a_dev=true
+    [[ "$b" == *-dev ]] && b_dev=true
+    a="${a%-dev}"
+    b="${b%-dev}"
     local -a av bv
     IFS=. read -r -a av <<<"$a"
     IFS=. read -r -a bv <<<"$b"
@@ -104,5 +123,5 @@ version_lt() {
         if (( 10#${av[$i]:-0} < 10#${bv[$i]:-0} )); then return 0; fi
         if (( 10#${av[$i]:-0} > 10#${bv[$i]:-0} )); then return 1; fi
     done
-    return 1
+    [[ "$a_dev" == "true" && "$b_dev" == "false" ]]
 }

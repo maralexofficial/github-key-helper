@@ -14,6 +14,8 @@ if [[ -z "$SCRIPT_DIR" || ! -f "$SCRIPT_DIR/lib/install-common.sh" ]]; then
 fi
 # shellcheck source=lib/output.sh
 source "$SCRIPT_DIR/lib/output.sh"
+# shellcheck source=lib/common.sh
+source "$SCRIPT_DIR/lib/common.sh"
 # shellcheck source=lib/install-common.sh
 source "$SCRIPT_DIR/lib/install-common.sh"
 
@@ -44,8 +46,9 @@ require_root_unless_test install
 resolve_source install
 
 VERSION_TO_INSTALL="$(tree_version "$SOURCE_ROOT")"
-[[ "$VERSION_TO_INSTALL" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+[[ "$VERSION_TO_INSTALL" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev)?$ ]] \
     || fail "Source tree has no valid VERSION ('$VERSION_TO_INSTALL')."
+DISPLAY_TO_INSTALL="$(tree_display_version "$SOURCE_ROOT")"
 
 if [[ -f "$MARKER" && "${GITHUB_KEY_HELPER_ALLOW_REINSTALL:-false}" != "true" ]]; then
     fail "github-key-helper $(installed_version) is already installed in $INSTALL_DIR. Use update.sh (or bootstrap.sh update); set GITHUB_KEY_HELPER_ALLOW_REINSTALL=true only for an explicit full reinstall."
@@ -54,12 +57,12 @@ if [[ -e "$BIN_DIR/github-key" && ! -L "$BIN_DIR/github-key" ]]; then
     fail "$BIN_DIR/github-key exists and is not a symlink. Refusing to overwrite it; nothing was changed."
 fi
 
-info "Installing github-key-helper $VERSION_TO_INSTALL..."
+info "Installing github-key-helper $DISPLAY_TO_INSTALL..."
 detail "Program tree: $INSTALL_DIR"
 detail "Symlink:      $BIN_DIR/github-key"
 mkdir -p "$INSTALL_DIR"
 copy_tree "$SOURCE_ROOT" "$INSTALL_DIR"
 link_binaries
-verify_installation "$VERSION_TO_INSTALL"
+verify_installation "$DISPLAY_TO_INSTALL"
 ok "Installation complete."
 detail "Create a key:  github-key OWNER/REPOSITORY"

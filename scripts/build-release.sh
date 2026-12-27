@@ -17,7 +17,7 @@ fail() { printf '[FAIL] %s\n' "$*" >&2; exit 1; }
 
 usage() {
     printf 'Usage: bash scripts/build-release.sh [--tag vX.Y.Z] [--output-dir DIR] [--check-only]\n'
-    printf '  --tag vX.Y.Z      Release tag; must match the VERSION file.\n'
+    printf '  --tag vX.Y.Z      Release tag; must match the VERSION base.\n'
     printf '  --output-dir DIR  Artifact directory (default: dist).\n'
     printf '  --check-only      Validate tag/VERSION/CHANGELOG/allowlist only.\n'
 }
@@ -35,13 +35,17 @@ while [[ $# -gt 0 ]]; do
 done
 
 VERSION="$(tr -d '[:space:]' < "$ROOT_DIR/VERSION")"
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "VERSION is not X.Y.Z: '$VERSION'"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-dev)?$ ]] \
+    || fail "VERSION is not X.Y.Z or X.Y.Z-dev: '$VERSION'"
+# Main carries X.Y.Z-dev; only the release artifact is bare X.Y.Z.
+BASE_VERSION="${VERSION%-dev}"
 if [[ -z "$TAG" ]]; then
-    TAG="v$VERSION"
+    TAG="v$BASE_VERSION"
 fi
-[[ "$TAG" == "v$VERSION" ]] || fail "Tag $TAG does not match VERSION $VERSION."
-grep -q "^## \[$VERSION\]" "$ROOT_DIR/CHANGELOG.md" \
-    || fail "CHANGELOG.md has no section for [$VERSION]."
+[[ "$TAG" == "v$BASE_VERSION" ]] \
+    || fail "Tag $TAG does not match VERSION $VERSION (base $BASE_VERSION)."
+grep -q "^## \[$BASE_VERSION\]" "$ROOT_DIR/CHANGELOG.md" \
+    || fail "CHANGELOG.md has no section for [$BASE_VERSION]."
 
 # Explicit runtime allowlist: exactly what the installed tree needs.
 ALLOWLIST=(
@@ -64,7 +68,7 @@ ALLOWLIST=(
 for file in "${ALLOWLIST[@]}"; do
     [[ -f "$ROOT_DIR/$file" ]] || fail "Allowlist file missing: $file"
 done
-ok "Tag $TAG, VERSION $VERSION and CHANGELOG.md agree; allowlist complete."
+ok "Tag $TAG, VERSION $VERSION (base $BASE_VERSION) and CHANGELOG.md agree; allowlist complete."
 
 if [[ "$CHECK_ONLY" == "true" ]]; then
     info "Check only, no artifacts built."
@@ -82,8 +86,11 @@ for file in "${ALLOWLIST[@]}"; do
 done
 chmod 0755 "$STAGE/bootstrap.sh" "$STAGE/install.sh" "$STAGE/update.sh" \
     "$STAGE/uninstall.sh" "$STAGE/bin/github-key"
+# Bare release identity in the artifact: no -dev, no COMMIT.
+printf '%s\n' "$BASE_VERSION" > "$STAGE/VERSION"
+rm -f "$STAGE/COMMIT"
 
-TARBALL="github-key-helper-$VERSION.tar.gz"
+TARBALL="github-key-helper-$BASE_VERSION.tar.gz"
 tar --sort=name --owner=0 --group=0 --numeric-owner \
     --mtime="@$SOURCE_DATE_EPOCH" \
     -cf - -C "$STAGE" . | gzip -n > "$OUTPUT_DIR/$TARBALL"
@@ -92,7 +99,7 @@ for asset in bootstrap.sh install.sh update.sh; do
 done
 
 # Release notes: the CHANGELOG section for this version.
-awk -v version="$VERSION" '
+awk -v version="$BASE_VERSION" '
     $0 ~ "^## \\[" version "\\]" { capture = 1; print; next }
     capture && /^## \[/ { exit }
     capture { print }

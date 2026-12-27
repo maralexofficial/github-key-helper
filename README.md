@@ -135,7 +135,9 @@ Removes only the marked program tree and its symlink. SSH keys and
 ## Development and releases
 
 Work happens on `main`; production runs tagged, version-checked
-releases only. Release artifacts are built with
+releases only. `main` carries `X.Y.Z-dev` in `VERSION` and dev
+installs report `X.Y.Z-dev+<short-commit>`; the bare `X.Y.Z`
+exists only in the tagged release artifact. Release artifacts are built with
 `bash scripts/build-release.sh` (tarball, `bootstrap.sh`,
 `install.sh`, `update.sh`, `SHA256SUMS`, release notes). Tests run
 with `bash tests/run.sh`; the code-structure guard with
